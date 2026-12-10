@@ -38,6 +38,17 @@ print(tag, mpp, sums)
 echo "patches release: $TAG ($MPP_ASSET)"
 echo "::endgroup::"
 
+# Ранний выход: если релиз с этим тегом патчей уже собран — бандл даже не качаем.
+PATCH_SUFFIX="-hf${TAG#v}"
+if [ "${FORCE:-false}" != "true" ] && gh release list -R "$GITHUB_REPOSITORY" --limit 100 --json tagName -q '.[].tagName' 2>/dev/null | grep -q -- "$PATCH_SUFFIX$"; then
+  echo "already have a build for patches $TAG -> nothing to build (no download)"
+  printf 'PATCHES_TAG=%s\nSKIP=true\n' "$TAG" | tee work/target.env
+  if [ -n "${GITHUB_OUTPUT:-}" ]; then
+    { echo "patches_tag=$TAG"; echo "skip=true"; } >> "$GITHUB_OUTPUT"
+  fi
+  exit 0
+fi
+
 gh release download "$TAG" -R "$PATCH_REPO" -p "$MPP_ASSET" -D work --clobber
 if [ -n "$SUMS_ASSET" ]; then
   gh release download "$TAG" -R "$PATCH_REPO" -p "$SUMS_ASSET" -D work --clobber

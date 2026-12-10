@@ -48,6 +48,7 @@ jobs:
         id: resolve
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORCE: ${{ inputs.force }}
         run: bash scripts/resolve.sh
 
       - name: Fetch official APK
