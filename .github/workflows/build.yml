@@ -41,6 +41,7 @@ jobs:
           fi
           yes | "$CMDLINE/sdkmanager" --licenses >/dev/null 2>&1 || true
           "$CMDLINE/sdkmanager" "build-tools;35.0.0" "platform-tools" >/dev/null
+          echo "ANDROID_BUILD_TOOLS=$SDK/build-tools/35.0.0" >> "$GITHUB_ENV"
           ls -d "$SDK"/build-tools/*
 
       - name: Resolve patch target

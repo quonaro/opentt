@@ -12,7 +12,11 @@ PKG="$(python3 -c "import json;print(json.load(open('config.json'))['package'])"
 GOOD_CERT="$(python3 -c "import json;print(json.load(open('config.json'))['tiktok_cert_sha256'])")"
 MIN_PATCHES="$(python3 -c "import json;print(json.load(open('config.json'))['min_applied_patches'])")"
 
-BT="$(ls -d "${ANDROID_HOME:-/opt/dev/android-sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)"
+if [ -n "${ANDROID_BUILD_TOOLS:-}" ] && [ -x "$ANDROID_BUILD_TOOLS/apksigner" ]; then
+  BT="$ANDROID_BUILD_TOOLS"
+else
+  BT="$(ls -d "${ANDROID_HOME:-/opt/dev/android-sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)"
+fi
 AAPT2="$BT/aapt2"
 APKSIGNER="$BT/apksigner"
 [ -x "$AAPT2" ] && [ -x "$APKSIGNER" ] || { echo "ERROR: android build-tools not found"; exit 1; }
@@ -85,7 +89,7 @@ elif [ "$MODE" = "patched" ]; then
     CERT="$(printf '%s\n' "$OUT" | python3 -c '
 import re, sys
 t = sys.stdin.read()
-m = re.search(r"Signer #1 certificate SHA-256 digest:\s*([0-9a-fA-F]{64})", t)
+m = re.search(r"certificate SHA-256 digest:\s*([0-9a-fA-F]{64})", t)
 print(m.group(1).lower() if m else "")
 ')"
     if [ -z "$CERT" ]; then
