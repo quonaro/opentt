@@ -13,20 +13,31 @@ if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
 fi
 
 API="${TELEGRAM_API_BASE:-https://api.telegram.org}"
+REPO="${REPO_SLUG:-${GITHUB_REPOSITORY:-quonaro/opentt}}"
+SERVER="${GITHUB_SERVER_URL:-https://github.com}"
 
-VER="-"; TAG="-"; APPLIED="-"; SIZE_MB="-"; SHA="-"; TAGNAME="-"
-[ -f work/target.env ] && { source work/target.env; VER="${TIKTOK_VERSION:-$VER}"; TAG="${PATCHES_TAG:-$TAG}"; TAGNAME="${RELEASE_TAG:-}"; }
-if [ -f out/build-info.json ]; then
-  read -r APPLIED SIZE_MB SHA <<<"$(python3 -c '
-import json
-d=json.load(open("out/build-info.json"))
-print(d["applied_patches"], round(d["apk_size"]/1048576,1), d["apk_sha256"])
-' 2>/dev/null || echo "- - -")"
+VER="?"; TAG="?"; TAGNAME=""; APPLIED="?"
+if [ -f work/target.env ]; then
+  # shellcheck disable=SC1091
+  source work/target.env
+  VER="${TIKTOK_VERSION:-?}"
+  TAG="${PATCHES_TAG:-?}"
+  TAGNAME="${RELEASE_TAG:-}"
+  APPLIED="${PATCH_COUNT:-?}"
 fi
 
-REL_URL="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-}/releases/tag/${TAGNAME}"
-APK_NAME="TikTok-${VER}-HushFeed.apk"
-APK_URL="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-}/releases/download/${TAGNAME}/${APK_NAME}"
+APK="out/TikTok-${VER}-HushFeed.apk"
+SIZE_MB="?"; SHA="?"
+if [ -f "$APK" ]; then
+  BYTES="$(stat -c %s "$APK")"
+  SIZE_MB="$(awk -v b="$BYTES" 'BEGIN{printf "%.1f", b/1048576}')"
+  SHA="$(sha256sum "$APK" | awk '{print $1}')"
+elif [ -f out/SHA256SUMS.txt ]; then
+  SHA="$(awk '{print $1}' out/SHA256SUMS.txt | head -1)"
+fi
+
+APK_URL="${SERVER}/${REPO}/releases/download/${TAGNAME}/TikTok-${VER}-HushFeed.apk"
+REL_URL="${SERVER}/${REPO}/releases/tag/${TAGNAME}"
 
 case "$STATUS" in
   success) ICON="✅"; TITLE="Новый TikTok HushFeed" ;;
@@ -38,13 +49,13 @@ if [ "$STATUS" = "failure" ]; then
   TEXT="$ICON *$TITLE*
 Версия: \`$VER\`
 Патчи: \`$TAG\`
-Логи: $REL_URL/../../actions"
+Логи: ${SERVER}/${REPO}/actions"
 else
   TEXT="$ICON *$TITLE*
 
 📱 TikTok: \`$VER\`
 🧩 Патчи: \`$TAG\` ($APPLIED применено)
-📦 Размер: $SIZE_MB МБ
+📦 Размер: ${SIZE_MB} МБ
 🔑 SHA-256: \`$SHA\`
 
 [Скачать APK]($APK_URL)"
@@ -53,7 +64,6 @@ fi
 curl -fsS --max-time 60 -X POST "$API/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
   -d "chat_id=${TELEGRAM_CHAT_ID}" \
   -d "parse_mode=Markdown" \
-  -d "disable_web_page_preview=false" \
   --data-urlencode "text=$TEXT" >/dev/null
 
 echo "telegram notification sent to $TELEGRAM_CHAT_ID"
