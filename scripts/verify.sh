@@ -82,7 +82,19 @@ elif [ "$MODE" = "patched" ]; then
     exit 1
   fi
   if [ -n "$SIGNER" ]; then
-    CERT="$(printf '%s\n' "$OUT" | sed -n 's/^Signer #1 certificate SHA-256 digest: *//p' | head -1)"
+    CERT="$(printf '%s\n' "$OUT" | python3 -c '
+import re, sys
+t = sys.stdin.read()
+m = re.search(r"Signer #1 certificate SHA-256 digest:\s*([0-9a-fA-F]{64})", t)
+print(m.group(1).lower() if m else "")
+')"
+    if [ -z "$CERT" ]; then
+      echo "---- apksigner output ----"
+      printf '%s\n' "$OUT" | tail -15
+      echo "--------------------------"
+      echo "ERROR: cannot read signer certificate from apksigner output"
+      exit 1
+    fi
     echo "  signer sha256: $CERT"
     [ "$CERT" = "$SIGNER" ] || { echo "ERROR: apk signed with an unexpected key"; exit 1; }
   fi
