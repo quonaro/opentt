@@ -23,31 +23,31 @@ jobs:
     timeout-minutes: 60
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install build-tools
-        run: sdkmanager "build-tools;35.0.0" "platform-tools" >/dev/null
+      - name: Set up Android build-tools
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          CMDLINE="$(ls -d "$SDK"/cmdline-tools/*/bin 2>/dev/null | sort -V | tail -1)"
+          if [ -z "$CMDLINE" ]; then
+            echo "sdkmanager not found"; exit 1
+          fi
+          yes | "$CMDLINE/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$CMDLINE/sdkmanager" "build-tools;35.0.0" "platform-tools" >/dev/null
+          ls -d "$SDK"/build-tools/*
 
       - name: Resolve patch target
         id: resolve
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash scripts/resolve.sh
-
-      - name: Skip (nothing new)
-        if: steps.resolve.outputs.skip == 'true' && inputs.force != true
-        run: |
-          echo "release ${{ steps.resolve.outputs.release_tag }} already exists"
-          bash scripts/notify.sh skip || true
 
       - name: Fetch official APK
         if: steps.resolve.outputs.skip != 'true' || inputs.force == true
@@ -86,6 +86,13 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: bash scripts/notify.sh success
+
+      - name: Notify nothing new
+        if: success() && steps.resolve.outputs.skip == 'true' && inputs.force != true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: bash scripts/notify.sh skip
 
       - name: Notify failure
         if: failure()
