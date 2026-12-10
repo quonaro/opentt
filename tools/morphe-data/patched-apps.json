@@ -1,0 +1,22 @@
+{
+    "version": 1,
+    "records": [
+        {
+            "packageName": "com.zhiliaoapp.musically",
+            "currentPackageName": "com.zhiliaoapp.musically",
+            "displayName": "com.zhiliaoapp.musically",
+            "apkVersion": "48.1.3",
+            "apkVersionCode": 2024801030,
+            "formFactor": "MOBILE",
+            "inputApkPath": "/home/quonaro/CascadeProjects/my/opentt/work/standalone.apk",
+            "outputApkPath": "/home/quonaro/CascadeProjects/my/opentt/out/TikTok-48.1.3-HushFeed.apk",
+            "outputApkSha256": "aee6d4de155e01f833a7b81ed3a7d5b4e15637c305bd4d7d7f49383c7527ab2f",
+            "outputApkSize": 326806784,
+            "patchSelectionByBundle": {},
+            "patchOptionValues": {},
+            "sourcesSnapshot": [],
+            "patchedAt": 1796898189838,
+            "patchedWithMorpheVersion": "2.6.3"
+        }
+    ]
+}

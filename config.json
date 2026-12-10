@@ -1,0 +1,22 @@
+{
+  "package": "com.zhiliaoapp.musically",
+  "apkpure_slug": "tiktok-app",
+  "tiktok_cert_sha256": "9041803e91bcb814b4b4399fb5c85a91640b755e5e8ba76813814bf4cf2ab5ba",
+  "signer_cert_sha256": "65395862f6d97cde66fbb580a1e9bf49f11659978e5a89fd9dff1d4cda598c71",
+  "patches_repo": "SysAdminDoc/hushfeed",
+  "patches_bundle_path": "patches/patches.mpp",
+  "pinned_tiktok_version": null,
+  "min_applied_patches": 100,
+  "tools": {
+    "morphe": {
+      "version": "2.6.3",
+      "url": "https://github.com/MorpheApp/morphe-desktop/releases/download/v2.6.3/morphe-desktop-2.6.3-all.jar",
+      "sha256": "21f8c7a3f92a809d1d0f1927e6cd132eb3c0b5cc044341f55a3892ae90254628"
+    },
+    "apkeditor": {
+      "version": "1.4.9",
+      "url": "https://github.com/REAndroid/APKEditor/releases/download/V1.4.9/APKEditor-1.4.9.jar",
+      "sha256": "a9cd40df818845456be6d696de6110c89edf4b0a0580cb83438ed6b25a366e67"
+    }
+  }
+}

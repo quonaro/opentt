@@ -1,0 +1,5 @@
+.secrets/
+work/
+out/
+*.p12
+credentials.env

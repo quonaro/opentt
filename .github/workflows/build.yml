@@ -1,0 +1,107 @@
+name: build-tiktok-hushfeed
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"   # каждые 3 часа, минута 17
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Пересобрать, даже если релиз уже существует"
+        type: boolean
+        default: false
+
+concurrency:
+  group: build-tiktok
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install build-tools
+        run: sdkmanager "build-tools;35.0.0" "platform-tools" >/dev/null
+
+      - name: Resolve patch target
+        id: resolve
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/resolve.sh
+
+      - name: Skip (nothing new)
+        if: steps.resolve.outputs.skip == 'true' && inputs.force != true
+        run: |
+          echo "release ${{ steps.resolve.outputs.release_tag }} already exists"
+          bash scripts/notify.sh skip || true
+
+      - name: Fetch official APK
+        if: steps.resolve.outputs.skip != 'true' || inputs.force == true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/fetch-apk.sh
+
+      - name: Verify stock APK
+        if: steps.resolve.outputs.skip != 'true' || inputs.force == true
+        run: bash scripts/verify.sh stock
+
+      - name: Patch and sign
+        if: steps.resolve.outputs.skip != 'true' || inputs.force == true
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEYSTORE_ALIAS: ${{ vars.KEYSTORE_ALIAS }}
+        run: bash scripts/build.sh
+
+      - name: Publish release
+        if: steps.resolve.outputs.skip != 'true' || inputs.force == true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          source work/target.env
+          gh release create "$RELEASE_TAG" \
+            "out/TikTok-${TIKTOK_VERSION}-HushFeed.apk" \
+            out/build-info.json \
+            out/SHA256SUMS.txt \
+            --title "TikTok ${TIKTOK_VERSION} + HushFeed ${PATCHES_TAG}" \
+            --notes-file work/patches-notes.md
+
+      - name: Notify success
+        if: success() && (steps.resolve.outputs.skip != 'true' || inputs.force == true)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: bash scripts/notify.sh success
+
+      - name: Notify failure
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: bash scripts/notify.sh failure
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-logs
+          path: |
+            work/*.log
+            work/target.env
+            work/patches-notes.md
+          if-no-files-found: ignore
+          retention-days: 7
