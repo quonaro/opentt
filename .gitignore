@@ -3,3 +3,4 @@ work/
 out/
 *.p12
 credentials.env
+tools/
