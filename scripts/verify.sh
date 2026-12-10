@@ -71,9 +71,18 @@ elif [ "$MODE" = "patched" ]; then
   SIGNER="$(python3 -c "import json;print(json.load(open('config.json')).get('signer_cert_sha256',''))")"
   echo "::group::verifying patched apk"
   check_version "$APK"
-  "$APKSIGNER" verify --min-sdk-version 24 -v "$APK" | grep -q '^Verifies' || { echo "ERROR: patched apk signature invalid"; exit 1; }
+
+  set +e
+  OUT="$("$APKSIGNER" verify --min-sdk-version 24 -v --print-certs "$APK" 2>&1)"
+  RC=$?
+  set -e
+  printf '%s\n' "$OUT" | head -6
+  if [ "$RC" -ne 0 ] || ! printf '%s\n' "$OUT" | head -1 | grep -q '^Verifies'; then
+    echo "ERROR: patched apk signature invalid (apksigner rc=$RC)"
+    exit 1
+  fi
   if [ -n "$SIGNER" ]; then
-    CERT="$("$APKSIGNER" verify --min-sdk-version 24 --print-certs "$APK" 2>/dev/null | grep -m1 'Signer #1 certificate SHA-256 digest' | awk '{print $NF}')"
+    CERT="$(printf '%s\n' "$OUT" | sed -n 's/^Signer #1 certificate SHA-256 digest: *//p' | head -1)"
     echo "  signer sha256: $CERT"
     [ "$CERT" = "$SIGNER" ] || { echo "ERROR: apk signed with an unexpected key"; exit 1; }
   fi
