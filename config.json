@@ -9,9 +9,9 @@
   "min_applied_patches": 100,
   "tools": {
     "morphe": {
-      "version": "2.6.3",
-      "url": "https://github.com/MorpheApp/morphe-desktop/releases/download/v2.6.3/morphe-desktop-2.6.3-all.jar",
-      "sha256": "21f8c7a3f92a809d1d0f1927e6cd132eb3c0b5cc044341f55a3892ae90254628"
+      "version": "2.9.0",
+      "url": "https://github.com/MorpheApp/morphe-desktop/releases/download/v2.9.0/morphe-desktop-2.9.0-all.jar",
+      "sha256": "3da858a137836cf0c98499183320d8689a4df90c7fc62e560156ff6c9d4b54bd"
     },
     "apkeditor": {
       "version": "1.4.9",
